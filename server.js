@@ -8,7 +8,7 @@ const web = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('CITY server ishlayapti');
 });
-const io = new Server(web, { cors: { origin: '*' }, maxHttpBufferSize: 2048 });
+const io = new Server(web, { cors: { origin: '*' }, maxHttpBufferSize: 8192 });
 const yangiKod = () => {
   let k;
   do k = String(1000 + Math.floor(Math.random() * 9000)); while (rooms.has(k));
@@ -33,7 +33,9 @@ io.on('connection', ws => {
   ws.on('m', d => {
     if (!d || ![d.x, d.z, d.a].every(Number.isFinite)) return;
     const out = { id: ws.id, n: String(d.n || '').slice(0, 14), x: d.x, z: d.z, a: d.a,
-      g: d.g === 'woman' ? 'woman' : 'man', t: d.t ? 1 : 0 };
+      g: d.g === 'woman' ? 'woman' : 'man', t: d.t ? 1 : 0,
+      c: [0, 1, 2, 3].includes(d.c) ? d.c : -1, k: Array.isArray(d.k) ? d.k.slice(0, 3).map(Number) : null,
+      q: Number(d.q) || 0, e: Array.isArray(d.e) ? d.e.slice(0, 60) : [] };
     room.forEach(o => o !== ws && o.volatile.emit('m', out));
   });
   ws.on('disconnect', () => {
