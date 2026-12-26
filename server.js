@@ -9,7 +9,8 @@ const web = http.createServer((req, res) => {
   res.end('CITY server ishlayapti');
 });
 const wss = new WebSocketServer({ server: web, maxPayload: 2048 });
-const send = (ws, d) => ws.readyState === 1 && ws.send(JSON.stringify(d));
+// sekin internetli o'yinchida xabarlar to'planib qolmasin ('bye' va 'hello' doim yuboriladi)
+const send = (ws, d) => ws.readyState === 1 && (d.x === undefined || ws.bufferedAmount < 16000) && ws.send(JSON.stringify(d));
 const yangiKod = () => {
   let k;
   do k = String(1000 + Math.floor(Math.random() * 9000)); while (rooms.has(k));
@@ -39,7 +40,8 @@ wss.on('connection', (ws, req) => {
     let d;
     try { d = JSON.parse(m); } catch { return; }
     if (!d || ![d.x, d.z, d.a].every(Number.isFinite)) return;
-    const out = { id: ws.id, n: String(d.n || '').slice(0, 14), x: d.x, z: d.z, a: d.a };
+    const out = { id: ws.id, n: String(d.n || '').slice(0, 14), x: d.x, z: d.z, a: d.a,
+      g: d.g === 'woman' ? 'woman' : 'man', t: d.t ? 1 : 0 };
     room.forEach(o => o !== ws && send(o, out));
   });
   ws.on('close', () => {
